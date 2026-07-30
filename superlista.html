@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2F6F4F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SuperLista">
+<title>SuperLista</title>
+<link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22SuperLista%22%2C%22short_name%22%3A%22SuperLista%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F7F5F0%22%2C%22theme_color%22%3A%22%232F6F4F%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%252048%252048'%253E%253Crect%2520width%3D'48'%2520height%3D'48'%2520rx%3D'10'%2520fill%3D'%25232F6F4F'%2F%253E%253Ctext%2520x%3D'24'%2520y%3D'33'%2520font-size%3D'28'%2520text-anchor%3D'middle'%253E%25F0%259F%259B%2592%253C%2Ftext%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+<style>
+:root {
+  --bg:#F7F5F0; --paper:#fff; --ink:#1F2421; --soft:#5B655F;
+  --line:#DAD9D2; --green:#2F6F4F; --green-soft:#E4EFE8;
+  --warn:#B3492E; --warn-soft:#F7E8E3; --gold:#A07F00; --gold-soft:#FFF8E0;
+  --purple:#6B4F9E; --purple-soft:#F0EBF9;
+  --mono:'Courier New',monospace; --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;padding-bottom:72px;}
+
+/* ── HEADER ── */
+header{background:var(--paper);border-bottom:1px solid var(--line);padding:12px 14px 0;position:sticky;top:0;z-index:100;}
+.hrow{display:flex;align-items:center;justify-content:space-between;max-width:800px;margin:0 auto 10px;}
+.brand{font-weight:800;font-size:1.35rem;color:var(--green);}
+.sync{font-size:0.68rem;color:var(--soft);display:flex;align-items:center;gap:5px;font-family:var(--mono);}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;flex-shrink:0;}
+.sdot.saving{background:#C9A227;animation:pulse 1s infinite;}
+.sdot.err{background:var(--warn);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* ── TABS ── */
+nav{display:flex;max-width:800px;margin:0 auto;overflow-x:auto;gap:2px;}
+nav::-webkit-scrollbar{display:none;}
+.tab{background:none;border:none;padding:9px 14px;font-size:.82rem;font-weight:700;color:var(--soft);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-family:var(--sans);}
+.tab.on{color:var(--green);border-bottom-color:var(--green);}
+
+/* ── MAIN ── */
+main{max-width:800px;margin:0 auto;padding:14px 12px 0;}
+.view{display:none;}.view.on{display:block;}
+
+/* ── MES BAR ── */
+.mesbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.mesbar select{font-weight:700;font-size:.9rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-family:var(--sans);}
+.btn{font-family:var(--sans);font-weight:700;font-size:.8rem;padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;white-space:nowrap;}
+.btn:active{opacity:.7;}
+.btn-g{background:var(--green);border-color:var(--green);color:#fff;}
+.btn-w{color:var(--warn);border-color:var(--warn-soft);}
+.btn-sm{padding:5px 9px;font-size:.73rem;}
+.note{font-size:.72rem;color:var(--soft);margin-bottom:12px;}
+
+/* ── LEGEND ── */
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.68rem;color:var(--soft);margin-bottom:10px;font-family:var(--mono);}
+.lsw{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:3px;}
+.l-stock{background:#C9D6CE;} .l-buy{background:#FFE9A8;} .l-ref{background:#E3D6F0;}
+
+/* ── CATEGORY ── */
+.cat{background:var(--paper);border:1px solid var(--line);border-radius:13px;margin-bottom:13px;overflow:hidden;}
+.cat-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:var(--green-soft);cursor:pointer;}
+.cat-title{font-weight:700;font-size:.98rem;color:#1B4633;}
+.cat-meta{font-size:.68rem;color:#3E7257;font-family:var(--mono);}
+.cat-body{overflow-x:auto;padding-bottom:2px;}
+
+/* ── TABLE ── */
+table{width:100%;border-collapse:collapse;min-width:520px;}
+thead th{font-size:.6rem;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);text-align:left;padding:7px 8px 5px;border-bottom:1px solid var(--line);white-space:nowrap;font-family:var(--mono);}
+th.r,td.r{text-align:right;}
+th.c,td.c{text-align:center;}
+th.g{color:#3E7257;} th.y{color:var(--gold);} th.p{color:var(--purple);}
+tbody tr{border-bottom:1px solid #EFEDE7;}
+tbody tr:last-child{border-bottom:none;}
+tbody td{padding:7px 8px;font-size:.85rem;vertical-align:middle;}
+tr.done .nminput{text-decoration:line-through;color:var(--soft);}
+
+.nminput{width:100%;border:none;background:transparent;font-size:.85rem;color:var(--ink);padding:3px 0;font-family:var(--sans);min-width:130px;}
+.nminput:focus{outline:none;border-bottom:1px solid var(--green);}
+.nminput:disabled{color:var(--ink);}
+
+input.num{border:1px solid var(--line);border-radius:7px;padding:5px 5px;font-size:.82rem;text-align:right;font-family:var(--mono);}
+input.num:focus{outline:none;border-color:var(--green);}
+.stock-inp{width:48px;background:#F4F8F5;}
+.buy-inp{width:48px;background:#FFFBF0;}
+.price-inp{width:72px;background:#FFFBF0;}
+.price-inp-main{width:76px;background:#FFFBF0;}
+.total-pill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1F2421;color:#fff;border-radius:40px;padding:11px 22px;font-family:'Courier New',monospace;font-weight:800;font-size:1.3rem;z-index:200;box-shadow:0 4px 20px rgba(0,0,0,.35);white-space:nowrap;display:flex;align-items:center;gap:14px;pointer-events:none;}
+.total-pill .lbl{font-size:.65rem;font-weight:400;color:#8FA199;text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:1px;}
+.total-pill .val{font-size:1.3rem;}
+.total-pill .units{font-size:.7rem;color:#8FA199;font-family:var(--sans);}
+.ref-cell{font-family:var(--mono);font-size:.82rem;color:var(--purple);text-align:right;padding-right:6px;}
+.sub-cell{font-family:var(--mono);font-weight:700;font-size:.82rem;text-align:right;}
+.chk{width:16px;height:16px;accent-color:var(--green);cursor:pointer;}
+.del{background:none;border:none;color:var(--soft);cursor:pointer;font-size:.9rem;padding:3px 5px;line-height:1;}
+.del:hover{color:var(--warn);}
+
+/* ── ADD ROW ── */
+.addrow{padding:8px 14px 12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.addrow input{font-family:var(--sans);font-size:.82rem;border:1px dashed var(--line);border-radius:7px;padding:7px 9px;background:#FCFBF8;}
+.addrow input.an{flex:1;min-width:110px;}
+.addrow input.aq{width:58px;text-align:right;}
+
+/* ── TOTAL BAR ── */
+.totbar{position:sticky;bottom:0;background:var(--ink);color:#fff;border-radius:13px;padding:12px 16px;margin:14px 0 10px;display:flex;justify-content:space-between;align-items:center;}
+.totbar .lbl{font-size:.72rem;color:#B9C2BC;text-transform:uppercase;letter-spacing:.05em;}
+.totbar .val{font-family:var(--mono);font-weight:800;font-size:1.45rem;}
+.totbar .sub{font-family:var(--mono);font-size:.65rem;color:#8FA199;margin-top:1px;}
+
+/* ── COMPRA MODE ── */
+.buy-totbar{position:sticky;top:72px;z-index:80;background:var(--green);color:#fff;border-radius:0 0 13px 13px;padding:10px 16px;margin:-4px -12px 14px;display:flex;justify-content:space-between;align-items:center;}
+.buy-totbar .lbl{font-size:.68rem;color:#B9E0C8;text-transform:uppercase;}
+.buy-totbar .val{font-family:var(--mono);font-weight:800;font-size:1.5rem;}
+
+/* ── CARDS (historial, promedios) ── */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:14px;margin-bottom:12px;}
+.card-title{font-weight:700;font-size:.95rem;margin-bottom:10px;}
+.grid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:9px;}
+.stat{background:var(--bg);border-radius:9px;padding:9px 11px;}
+.stat .v{font-family:var(--mono);font-weight:800;font-size:1.05rem;}
+.stat .l{font-size:.68rem;color:var(--soft);margin-top:2px;}
+.htrow{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #EFEDE7;}
+.htrow:last-child{border-bottom:none;}
+.htrow .mn{font-weight:700;font-size:.86rem;}
+.htrow .mm{font-size:.72rem;color:var(--soft);font-family:var(--mono);}
+.htrow .mt{font-family:var(--mono);font-weight:700;}
+.ptable th,.ptable td{padding:6px 9px;font-size:.8rem;}
+.ptable thead th{border-bottom:1px solid var(--line);}
+.ptable tbody tr:nth-child(even){background:#FAF9F5;}
+
+/* ── NEW CAT BAR ── */
+.newcatbar{display:flex;gap:8px;margin-bottom:20px;}
+.newcatbar input{flex:1;font-size:.86rem;border:1px dashed var(--line);border-radius:9px;padding:9px 11px;background:transparent;font-family:var(--sans);}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:28px;font-size:.8rem;opacity:0;pointer-events:none;transition:all .22s;z-index:300;white-space:nowrap;}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ── INSTALL BANNER ── */
+.install-banner{display:none;background:var(--green-soft);border:1px solid var(--green);border-radius:11px;padding:11px 14px;margin-bottom:12px;align-items:center;gap:10px;justify-content:space-between;}
+.install-banner.show{display:flex;}
+.install-banner .txt{font-size:.82rem;color:#1B4633;}
+::placeholder{color:#C0BCB6;}
+</style>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="brand">🛒 SuperLista</div>
+    <div class="sync"><span class="sdot" id="sdot"></span><span id="stxt">Conectando…</span></div>
+  </div>
+  <nav>
+    <button class="tab on" data-v="lista">Lista</button>
+
+    <button class="tab" data-v="catalogo">Catálogo</button>
+    <button class="tab" data-v="historial">Historial</button>
+    <button class="tab" data-v="promedios">Promedios</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ═══ LISTA ═══ -->
+  <section class="view on" id="v-lista">
+    <div class="install-banner" id="installBanner">
+      <span class="txt" id="installTxt">📲 Instala SuperLista en tu teléfono</span>
+      <button class="btn btn-g btn-sm" id="installBtn">Instalar</button>
+      <button class="btn btn-sm" id="installDismiss">✕</button>
+    </div>
+    <div class="install-banner" id="installManual" style="display:none;flex-direction:column;align-items:flex-start;gap:6px;">
+      <div style="font-weight:700;font-size:.82rem;color:#1B4633">📲 Instalar en Android (Chrome)</div>
+      <div style="font-size:.78rem;color:#2D5A3F">1. Toca el menú ⋮ (tres puntos) arriba a la derecha<br>2. Selecciona <b>"Agregar a pantalla de inicio"</b><br>3. Toca <b>"Agregar"</b> para confirmar</div>
+      <button class="btn btn-sm" id="installManualDismiss">Entendido ✓</button>
+    </div>
+    <div class="mesbar">
+      <select id="mesSelect"></select>
+      <button class="btn" id="btnNuevoMes">+ Nuevo mes</button>
+      <button class="btn btn-g" id="btnCerrarMes">Cerrar mes</button>
+    </div>
+    <div class="note" id="mesNote"></div>
+    <div class="legend">
+      <span><span class="lsw l-stock"></span>Existencia</span>
+      <span><span class="lsw l-ref"></span>Ref. mes anterior (Exist.+Comprado)</span>
+      <span><span class="lsw l-buy"></span>A comprar</span>
+    </div>
+    <div id="catsCont"></div>
+    <div class="newcatbar">
+      <input id="newCatNm" placeholder="Nueva categoría…">
+      <button class="btn" id="btnAddCat">+ Categoría</button>
+    </div>
+    <div style="height:70px"></div><!-- espacio para la pill flotante -->
+    <div style="display:none"><span id="totUnits"></span><span id="totMeta"></span></div>
+  </section>
+
+  <!-- ═══ CATÁLOGO ═══ -->
+  <section class="view" id="v-catalogo">
+    <div class="card">
+      <div class="card-title">Catálogo general</div>
+      <div style="margin-bottom:10px"><input class="num" style="width:100%;text-align:left;padding:9px 11px;font-family:var(--sans);font-size:.88rem;" id="catSearch" placeholder="Buscar producto…"></div>
+      <div style="overflow-x:auto">
+        <table class="ptable">
+          <thead><tr><th>Producto</th><th>Categoría</th><th class="r">Veces comprado</th><th class="r">Último total</th></tr></thead>
+          <tbody id="catBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ HISTORIAL ═══ -->
+  <section class="view" id="v-historial">
+    <div class="card"><div class="card-title">Meses registrados</div><div id="histList"></div></div>
+  </section>
+
+  <!-- ═══ PROMEDIOS ═══ -->
+  <section class="view" id="v-promedios">
+    <div class="card" id="promedioGlobal"></div>
+    <div class="card">
+      <div class="card-title">Promedio por producto</div>
+      <div class="note">Solo productos con cantidad registrada en al menos un mes cerrado.</div>
+      <div style="overflow-x:auto">
+        <table class="ptable" id="promedioTabla">
+          <thead><tr><th>Producto</th><th>Cat.</th><th class="r">Meses</th><th class="r">Cant. prom.</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════════
+   DATOS SEMILLA — Junio 2026
+   Existencia actual (stock real).
+   Comprado: según boleta del 29/06/2026.
+══════════════════════════════════════════════ */
+const SEED = [
+  {cat:"Congelados", prods:[
+    {n:"Sofrito congelado",       stock:2, bought:4},
+    {n:"Choclo congelado",        stock:3, bought:0},
+    {n:"Nuggets de pollo (275g)", stock:2, bought:2},
+    {n:"Papa prefrita (1kg)",     stock:1, bought:2},
+    {n:"Papas duquesa",           stock:0, bought:4},
+  ]},
+  {cat:"Masas", prods:[
+    {n:"Fajitas",       stock:3, bought:0},
+    {n:"Rapiditas",     stock:3, bought:1},
+    {n:"Pre pizza",     stock:0, bought:1},
+    {n:"Tortillas",     stock:0, bought:1},
+    {n:"Tortillas extra",stock:0,bought:3},
+  ]},
+  {cat:"Despensa y abarrotes", prods:[
+    {n:"Fideos",                  stock:10,bought:2},
+    {n:"Fideos tallarín",         stock:0, bought:2},
+    {n:"Fideos spaghetti",        stock:0, bought:2},
+    {n:"Caracol queso",           stock:1, bought:0},
+    {n:"Puré instantáneo",        stock:1, bought:0},
+    {n:"Arroz (en total)",        stock:8, bought:0},
+    {n:"Poroto",                  stock:1, bought:0},
+    {n:"Harina",                  stock:4, bought:0},
+    {n:"Mermeladas",              stock:8, bought:0},
+    {n:"Bio sal",                 stock:1, bought:0},
+    {n:"Gelatinas",               stock:4, bought:0},
+    {n:"Cuscús (250g)",           stock:0, bought:1},
+    {n:"Duraznos en mitades",     stock:0, bought:2},
+    {n:"Lentejas",                stock:0, bought:1},
+    {n:"Garbanzos",               stock:0, bought:1},
+    {n:"Palmitos en rodelas",     stock:0, bought:4},
+    {n:"Sémola (130g)",           stock:0, bought:4},
+    {n:"Bicarbonato de sodio",    stock:0, bought:1},
+    {n:"Pan blanco XL",           stock:0, bought:1},
+    {n:"Palta Hass",              stock:0, bought:0.688},
+    {n:"Jugo mango-piña",         stock:0, bought:1},
+    {n:"Refresco en polvo frutilla",stock:0,bought:5},
+    {n:"Bebida instantánea berries",stock:0,bought:5},
+    {n:"Néctar naranja",          stock:0, bought:1},
+    {n:"Agua con té",             stock:0, bought:4},
+    {n:"Agua mineral con gas",    stock:0, bought:1},
+    {n:"Té Mystic",               stock:0, bought:1},
+    {n:"Jugo en polvo",           stock:0, bought:2},
+    {n:"Milo (200g)",             stock:0, bought:1},
+    {n:"Galletas mini",           stock:0, bought:6},
+    {n:"Pack brownies",           stock:0, bought:1},
+    {n:"Chocolate Prestigio",     stock:0, bought:1},
+    {n:"Chokita (7 unidades)",    stock:0, bought:1},
+    {n:"Super 8 pack",            stock:0, bought:2},
+    {n:"Caramelos Frac",          stock:0, bought:4},
+    {n:"Chocman pack",            stock:0, bought:1},
+    {n:"Bombón de chocolate",     stock:0, bought:1},
+    {n:"Galletas Costa Perfect",  stock:0, bought:1},
+    {n:"Envases herméticos 35ml", stock:0, bought:1},
+  ]},
+  {cat:"Carnes y proteínas", prods:[
+    {n:"Churrascos",              stock:6, bought:4},
+    {n:"Carne molida",            stock:2, bought:0},
+    {n:"Croquetas de pollo",      stock:5, bought:0},
+    {n:"Salchichas receta",       stock:1, bought:0},
+    {n:"Salchichas normales",     stock:4, bought:0},
+    {n:"Salchichas Arda",         stock:0, bought:2},
+    {n:"Salchichas San José",     stock:0, bought:1},
+    {n:"Pechuga asada sin piel",  stock:0, bought:1},
+    {n:"Jamón acaramelado",       stock:0, bought:2},
+    {n:"Suprema rebozada",        stock:0, bought:10},
+    {n:"Filete rebozado",         stock:0, bought:10},
+    {n:"Pack hamburguesas",       stock:0, bought:1},
+    {n:"Vacuno posta negra",      stock:0, bought:2},
+    {n:"Vacuno posta paleta",     stock:0, bought:2},
+  ]},
+  {cat:"Condimentos y complementos", prods:[
+    {n:"Aceite",           stock:9, bought:1},
+    {n:"Endulzante",       stock:1, bought:0},
+    {n:"Sal en bolsa",     stock:1, bought:1},
+    {n:"Salsa de tomate",  stock:2, bought:2},
+    {n:"Mayonesa mediana", stock:1, bought:0},
+    {n:"Crema espesa",     stock:2, bought:2},
+    {n:"Café",             stock:1, bought:0},
+    {n:"Mostaza chica",    stock:1, bought:0},
+    {n:"Ajo en polvo",     stock:0, bought:3},
+    {n:"Laurel",           stock:0, bought:1},
+    {n:"Ketchup (900g)",   stock:0, bought:1},
+    {n:"Margarina",        stock:0, bought:1},
+  ]},
+  {cat:"Lácteos", prods:[
+    {n:"Queso Gouda (200g)",      stock:0, bought:1},
+    {n:"Queso Chanco (200g)",     stock:0, bought:1},
+    {n:"Mantequilla (200g)",      stock:0, bought:1},
+    {n:"Leche con chocolate",     stock:0, bought:6},
+    {n:"Crema para esparcir",     stock:0, bought:2},
+    {n:"Leche vainilla",          stock:0, bought:1},
+    {n:"Leche parcialmente descremada",stock:0,bought:1},
+    {n:"Leche condensada",        stock:0, bought:1},
+    {n:"Leche condensada (otra marca)",stock:0,bought:1},
+    {n:"Yogurt light",            stock:0, bought:4},
+    {n:"Yogurt light con fruta",  stock:0, bought:8},
+    {n:"Yogurt frutilla",         stock:0, bought:10},
+    {n:"Yogurt chirimoya",        stock:0, bought:10},
+    {n:"Yogurt vainilla",         stock:0, bought:10},
+    {n:"Mousse de manjar",        stock:0, bought:5},
+    {n:"Manjar PDQ",              stock:0, bought:1},
+    {n:"Postre chocolate-almendra",stock:0,bought:2},
+    {n:"Postre PDQ crema",        stock:0, bought:2},
+  ]},
+  {cat:"Alimento para mascotas", prods:[
+    {n:"Comida para gato (3kg)",  stock:1, bought:0},
+    {n:"Alimento Whiskas/Crin (8kg)", stock:0, bought:1},
+  ]},
+  {cat:"Artículos de aseo", prods:[
+    {n:"Limpiapiso",              stock:2, bought:0},
+    {n:"Esponja para la losa",    stock:1, bought:0},
+    {n:"Lavalozas chico",         stock:3, bought:2},
+    {n:"Lustramuebles",           stock:1, bought:0},
+    {n:"Repuesto líquido para baño",stock:1,bought:0},
+    {n:"Poett",                   stock:1, bought:0},
+    {n:"Glade / Air Wick",        stock:4, bought:0},
+    {n:"Repuesto detergente",     stock:1, bought:0},
+    {n:"Cloro líquido",           stock:1, bought:1},
+    {n:"Suavizante para ropa",    stock:3, bought:0},
+    {n:"Cesto para ropa",         stock:0, bought:3},
+    {n:"Cloro en pastillas Ecla", stock:0, bought:1},
+    {n:"Trapero",                 stock:0, bought:1},
+    {n:"Film plástico (70mt)",    stock:0, bought:1},
+    {n:"Set de paños de limpieza",stock:0, bought:1},
+    {n:"Detergente Omo (pack x2)",stock:0, bought:1},
+    {n:"Quitamanchas",            stock:0, bought:1},
+    {n:"Suavizante telas chico",  stock:0, bought:4},
+    {n:"Lavaloza pasta intensa",  stock:0, bought:2},
+    {n:"Lysoform en spray",       stock:0, bought:2},
+    {n:"Bolsas de basura 50x65",  stock:0, bought:3},
+    {n:"Bolsas de basura",        stock:0, bought:2},
+  ]},
+  {cat:"Aseo personal", prods:[
+    {n:"Champú Simond's manzanilla",stock:1,bought:0},
+    {n:"Champú Fructis",          stock:1, bought:0},
+    {n:"Repuestos de jabón",      stock:3, bought:0},
+    {n:"Jabón Simon en envase",   stock:1, bought:0},
+    {n:"Toalla húmeda",           stock:4, bought:0},
+    {n:"Acondicionador",          stock:0, bought:1},
+    {n:"Shampoo",                 stock:0, bought:1},
+    {n:"Desodorante Dove",        stock:0, bought:2},
+    {n:"Gel de ducha tropical",   stock:0, bought:2},
+    {n:"Jabón de avena",          stock:0, bought:2},
+    {n:"Guante exfoliante",       stock:0, bought:1},
+    {n:"Toallas higiénicas nocturnas",stock:0,bought:1},
+    {n:"Crema de manos",          stock:0, bought:1},
+    {n:"Pasta dental Max White",  stock:0, bought:3},
+    {n:"Calcetines de hogar",     stock:0, bought:1},
+    {n:"Calcetines casuales",     stock:0, bought:1},
+  ]},
+  {cat:"Papelería", prods:[
+    {n:"Toalla Nova",             stock:1, bought:0},
+    {n:"Papel higiénico",         stock:10,bought:10},
+    {n:"Papel higiénico TP Líder",stock:0, bought:3},
+    {n:"Marcadores (12 colores)", stock:0, bought:1},
+  ]},
+  {cat:"Salsas y Bases", prods:[
+    {n:"Salsa carne",             stock:1, bought:0},
+    {n:"Base para pescado frito", stock:2, bought:0},
+    {n:"Base para lomo saltado",  stock:8, bought:0},
+    {n:"Base carne mongoliana",   stock:6, bought:0},
+    {n:"Arroz campesino",         stock:2, bought:0},
+    {n:"Jugo fina hierba",        stock:1, bought:0},
+    {n:"Base pollo crispy",       stock:1, bought:0},
+    {n:"Chapsuí",                 stock:0, bought:1},
+    {n:"Lasaña (330g)",           stock:0, bought:2},
+    {n:"Canelones",               stock:0, bought:1},
+    {n:"Salsa Deli",              stock:0, bought:1},
+  ]},
+];
+
+const MONTHS = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCQP0LtxGOM-8j23gsWX-SA8KZ01MKkQ4E",
+  authDomain: "superlista-d3b06.firebaseapp.com",
+  databaseURL: "https://superlista-d3b06-default-rtdb.firebaseio.com",
+  projectId: "superlista-d3b06",
+  storageBucket: "superlista-d3b06.firebasestorage.app",
+  messagingSenderId: "960097693787",
+  appId: "1:960097693787:web:54d5fe59ed8479c37fcf7e"
+};
+const STORAGE_KEY = "superlista-v3";
+const FB_PATH = "superlista/data";
+let fbApp, fbDb, fbRef;
+try {
+  fbApp = firebase.initializeApp(FIREBASE_CONFIG);
+  fbDb  = firebase.database();
+  fbRef = fbDb.ref(FB_PATH);
+} catch(e) { console.warn("Firebase init error:", e); }
+
+let uid = 0;
+function nid(){ return "i"+(++uid)+Date.now().toString(36); }
+function mkey(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
+function mlabel(k){ const [y,m]=k.split("-").map(Number); return MONTHS[m-1]+" "+y; }
+function ckey(s){ return s.trim().toLowerCase(); }
+function fmt(n){ return "$"+Math.round(n).toLocaleString("es-CL"); }
+
+function buildMonth(seed, refMonth){
+  return seed.map(g=>({
+    id:nid(), name:g.cat,
+    products: g.prods.map(p=>{
+      const ref = refMonth ? refMonthRef(refMonth, g.cat, p.n) : null;
+      return { id:nid(), name:p.n, stock:p.stock||0, bought:p.bought||0, qty:0, price:0, lastPrice:null, checked:false, ref };
+    })
+  }));
+}
+function refMonthRef(refData, catName, prodName){
+  for(const c of refData.cats){
+    if(ckey(c.name)===ckey(catName)){
+      for(const p of c.products){
+        if(ckey(p.name)===ckey(prodName)) return (p.stock||0)+(p.bought||0);
+      }
+    }
+  }
+  return null;
+}
+
+/* ──── STATE ──── */
+let state = { months:{}, active:null, catalog:{}, dismissedInstall:false };
+
+/* ──── SYNC ──── */
+let saveT=null;
+function setSyncUi(m){
+  const d=document.getElementById("sdot"), t=document.getElementById("stxt");
+  d.className="sdot"+(m==="saving"?" saving":m==="err"?" err":"");
+  t.textContent=m==="saving"?"Guardando…":m==="err"?"Sin conexión":"Guardado";
+}
+async function save(){
+  setSyncUi("saving");
+  const payload = JSON.stringify(state);
+  // Firebase (primario)
+  if(fbRef){
+    try{
+      const ts = Date.now(); window._lastSaveTs = ts;
+      await fbRef.set({ data: payload, ts });
+      setSyncUi("ok"); return;
+    } catch(e){ console.warn("Firebase save error:", e); }
+  }
+  // Fallback: window.storage si está disponible
+  if(window.storage){
+    try{ await window.storage.set(STORAGE_KEY, payload, true); setSyncUi("ok"); return; }
+    catch(e){}
+  }
+  // Fallback final: localStorage
+  try{ localStorage.setItem(STORAGE_KEY, payload); setSyncUi("ok"); }
+  catch(e){ setSyncUi("err"); }
+}
+function scheduleSave(){ setSyncUi("saving"); clearTimeout(saveT); saveT=setTimeout(save,500); }
+async function loadState(){
+  // Firebase (primario)
+  if(fbRef){
+    try{
+      const snap = await fbRef.get();
+      if(snap.exists()){
+        const val = snap.val();
+        const raw = typeof val === "string" ? val : val.data;
+        if(raw){ const p=JSON.parse(raw); if(p&&p.months){ state=p; if(!state.catalog)state.catalog={}; return true; } }
+      }
+    } catch(e){ console.warn("Firebase load error:", e); }
+  }
+  // Fallback: window.storage
+  if(window.storage){
+    try{
+      const r=await window.storage.get(STORAGE_KEY,true);
+      if(r&&r.value){ const p=JSON.parse(r.value); if(p&&p.months){ state=p; if(!state.catalog)state.catalog={}; return true; } }
+    }catch(e){}
+  }
+  // Fallback final: localStorage
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(raw){ const p=JSON.parse(raw); if(p&&p.months){ state=p; if(!state.catalog)state.catalog={}; return true; } }
+  }catch(e){}
+  return false;
+}
+
+// Escuchar cambios en tiempo real desde el otro teléfono
+function setupRealtimeSync(){
+  if(!fbRef) return;
+  fbRef.on("value", snap=>{
+    if(!snap.exists()) return;
+    const val=snap.val();
+    const raw=typeof val==="string"?val:val.data;
+    if(!raw) return;
+    try{
+      const p=JSON.parse(raw);
+      if(!p||!p.months) return;
+      // Solo actualizar si el timestamp es más nuevo (cambio de otro dispositivo)
+      const remoteTs = val.ts||0;
+      if(remoteTs > (window._lastSaveTs||0)){
+        state=p; if(!state.catalog)state.catalog={};
+        renderAll();
+        // Actualizar vistas abiertas
+        const activeTab=document.querySelector(".tab.on");
+        if(activeTab){
+          if(activeTab.dataset.v==="historial") renderHistorial();
+          if(activeTab.dataset.v==="promedios") renderPromedios();
+          if(activeTab.dataset.v==="catalogo") renderCatalogo();
+        }
+        toast("Sincronizado con otro dispositivo");
+      }
+    }catch(e){}
+  });
+}
+
+/* ──── TOAST ──── */
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),1800); }
+
+/* ──── INIT ──── */
+
+/* ══ STOCK JULIO 2026 — aplicar una sola vez ══ */
+const STOCK_UPDATE_ID = "stock-julio-2026";
+const STOCK_UPDATE_MAP = {"fideos": 5, "lasaña (330g)": 2, "rapiditas": 4, "fajitas": 3, "mayonesa mediana": 2, "aceite": 4, "arroz campesino": 2, "toalla húmeda": 6, "toalla nova": 1, "limpiapiso": 3, "repuesto líquido para baño": 2, "champú fructis": 2, "nuggets de pollo (275g)": 4, "churrascos": 4, "papas duquesa": 2, "pack hamburguesas": 5, "choclo congelado": 3, "sofrito congelado": 3};
+const STOCK_UPDATE_NEW = [{"name": "Té caja (100 sobres)", "cat": "Despensa y abarrotes", "stock": 1}];
+
+function applyStockUpdateIfNeeded(){
+  if(state.appliedUpdates && state.appliedUpdates.includes(STOCK_UPDATE_ID)) return false;
+  // Buscar mes julio 2026; si no existe, crearlo primero
+  if(!state.months["2026-07"]){
+    const lastK = Object.keys(state.months).sort().pop();
+    const lastMes = state.months[lastK];
+    const newCats = lastMes.cats.map(c=>({
+      id:nid(), name:c.name,
+      products:c.products.map(p=>({
+        id:nid(), name:p.name, stock:0, bought:0, qty:0, price:0,
+        lastPrice:p.lastPrice||null, checked:false,
+        ref:(p.stock||0)+(p.bought||0)
+      }))
+    }));
+    state.months["2026-07"] = {cats:newCats, closed:false, closedAt:null};
+  }
+  const julio = state.months["2026-07"];
+
+  // Actualizar stock en productos existentes
+  julio.cats.forEach(c=>{
+    c.products.forEach(p=>{
+      const k = ckey(p.name);
+      if(STOCK_UPDATE_MAP[k] !== undefined){
+        p.stock = STOCK_UPDATE_MAP[k];
+      }
+    });
+  });
+
+  // Agregar productos nuevos si no existen
+  STOCK_UPDATE_NEW.forEach(n=>{
+    let cat = julio.cats.find(c=>ckey(c.name)===ckey(n.cat));
+    if(!cat){ cat={id:nid(),name:n.cat,products:[]}; julio.cats.push(cat); }
+    const exists = cat.products.find(p=>ckey(p.name)===ckey(n.name));
+    if(!exists) cat.products.push({id:nid(),name:n.name,stock:n.stock||0,bought:0,qty:0,price:0,lastPrice:null,checked:false,ref:null});
+    else exists.stock = n.stock||0;
+  });
+
+  // Cambiar mes activo a julio
+  state.active = "2026-07";
+
+  if(!state.appliedUpdates) state.appliedUpdates = [];
+  state.appliedUpdates.push(STOCK_UPDATE_ID);
+  return true;
+}
+
+async function init(){
+  setSyncUi("saving");
+  const loaded=await loadState();
+  if(!loaded){
+    const k="2026-06";
+    state.months[k]={ cats:buildMonth(SEED,null), closed:false, closedAt:null };
+    // Marcar como cerrado para que sea el "mes anterior" de julio
+    state.months[k].closed=true;
+    state.active=k;
+    await save();
+  }
+  if(!state.active||!state.months[state.active]){
+    const ks=Object.keys(state.months).sort();
+    state.active=ks[ks.length-1];
+  }
+  const stockUpd=applyStockUpdateIfNeeded();
+  if(stockUpd){ await save(); }
+
+  setupRealtimeSync(); setupTabs(); setupInstall(); renderAll(); setSyncUi("ok");
+  if(stockUpd) toast("Stock de Julio actualizado");
+}
+
+/* ──── TABS ──── */
+function setupTabs(){
+  document.querySelectorAll(".tab").forEach(b=>{
+    b.addEventListener("click",()=>{
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
+      document.querySelectorAll(".view").forEach(x=>x.classList.remove("on"));
+      b.classList.add("on");
+      const v=document.getElementById("v-"+b.dataset.v);
+      if(v) v.classList.add("on");
+      if(b.dataset.v==="historial") renderHistorial();
+      if(b.dataset.v==="promedios") renderPromedios();
+      if(b.dataset.v==="catalogo") renderCatalogo();
+      if(b.dataset.v==="compra") renderCompra();
+    });
+  });
+}
+
+/* ──── INSTALL PWA ──── */
+let deferredPrompt=null;
+function setupInstall(){
+  const banner = document.getElementById("installBanner");
+  const manual = document.getElementById("installManual");
+  const isAndroid = /android/i.test(navigator.userAgent);
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = (()=>{try{return window.matchMedia("(display-mode:standalone)").matches||!!window.navigator.standalone;}catch(e){return false;}})();
+
+  if(isStandalone || state.dismissedInstall){ banner.style.display="none"; manual.style.display="none"; return; }
+
+  // Ruta A: Chrome soporta beforeinstallprompt (Android Chrome nativo)
+  window.addEventListener("beforeinstallprompt",e=>{
+    e.preventDefault(); deferredPrompt=e;
+    banner.classList.add("show");
+    document.getElementById("installTxt").textContent="📲 Instala SuperLista — toca aquí";
+  });
+
+  document.getElementById("installBtn").addEventListener("click",async()=>{
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      const r=await deferredPrompt.userChoice;
+      if(r.outcome==="accepted") toast("¡App instalada!");
+      deferredPrompt=null; banner.classList.remove("show");
+    } else {
+      // Ruta B: mostrar instrucciones manuales (dentro de claude.ai / iframe / iOS)
+      banner.classList.remove("show");
+      manual.style.display="flex";
+    }
+  });
+
+  document.getElementById("installDismiss").addEventListener("click",()=>{
+    banner.classList.remove("show");
+    state.dismissedInstall=true; scheduleSave();
+  });
+  document.getElementById("installManualDismiss").addEventListener("click",()=>{
+    manual.style.display="none";
+    state.dismissedInstall=true; scheduleSave();
+  });
+
+  // Mostrar banner siempre si no está instalada y no fue descartada
+  if(!state.dismissedInstall) banner.classList.add("show");
+}
+
+/* ══════════════════════════════════════════════
+   RENDER — LISTA PRINCIPAL
+══════════════════════════════════════════════ */
+function activeMes(){ return state.months[state.active]; }
+
+function renderAll(){ renderMesSelect(); renderCats(); renderUnits(); renderTotalPill(); }
+
+function renderMesSelect(){
+  const sel=document.getElementById("mesSelect");
+  const ks=Object.keys(state.months).sort().reverse();
+  sel.innerHTML=ks.map(k=>`<option value="${k}" ${k===state.active?"selected":""}>${mlabel(k)}${state.months[k].closed?" 🔒":""}</option>`).join("");
+  sel.onchange=()=>{ state.active=sel.value; renderAll(); };
+  const mes=activeMes();
+  document.getElementById("mesNote").textContent=mes.closed
+    ?"Mes cerrado. Puedes seguir editando para corregir datos."
+    :"Mes en curso — los cambios se guardan automáticamente.";
+  document.getElementById("btnCerrarMes").textContent=mes.closed?"Reabrir mes":"Cerrar mes";
+}
+
+function renderCats(){
+  const cont=document.getElementById("catsCont");
+  const mes=activeMes();
+  if(!mes.cats.length){ cont.innerHTML='<div style="text-align:center;padding:32px;color:var(--soft)">Sin categorías. Agrega una abajo.</div>'; return; }
+  cont.innerHTML=mes.cats.map(cat=>renderCatHtml(cat, mes.closed)).join("");
+  attachCatEvents();
+}
+
+function renderCatHtml(cat, closed){
+  const totBuy=cat.products.reduce((s,p)=>s+Number(p.qty||0),0);
+  const cols = `
+    <th class="g">Exist.</th>
+    <th class="r p">Ref. ant.</th>
+    <th class="r y">A comprar</th>
+    <th></th><th></th>`;
+  const rows=cat.products.map(p=>{
+    const ref=p.ref!==null&&p.ref!==undefined?p.ref:"—";
+    const sub=(p.qty||0)*(p.price||0);
+    return `<tr class="${p.checked?"done":""}" data-prod="${p.id}" data-cat="${cat.id}">
+      <td class="c"><input type="checkbox" class="chk rowchk" ${p.checked?"checked":""}></td>
+      <td><input type="text" class="nminput prodinp" value="${esc(p.name)}" ${closed?"disabled":""}></td>
+      <td class="r"><input type="number" class="num stock-inp stockinp" min="0" value="${p.stock||0}" ${closed?"disabled":""}></td>
+      <td class="ref-cell">${ref}</td>
+      <td class="r"><input type="number" class="num buy-inp buyinp" min="0" value="${p.qty||0}" ${closed?"disabled":""}></td>
+      <td class="r"><input type="number" class="num price-inp-main priceinp" min="0" step="1" value="${p.price||0}" placeholder="$" ${closed?"disabled":""}></td>
+      <td class="r sub-cell" style="font-family:var(--mono);font-weight:700;font-size:.82rem">${sub>0?fmt(sub):""}</td>
+      <td><button class="del delprod" ${closed?"disabled":""}>✕</button></td>
+    </tr>`;
+  }).join("");
+  return `<div class="cat" data-cat="${cat.id}">
+    <div class="cat-head">
+      <div class="cat-title">${esc(cat.name)}</div>
+      <div class="cat-meta">${cat.products.length} prod · ${totBuy} a comprar</div>
+    </div>
+    <div class="cat-body">
+      <table><thead><tr><th class="c"></th><th>Producto</th>${cols}</tr></thead>
+      <tbody>${rows}</tbody></table>
+      ${closed?"":`<div class="addrow">
+        <input class="an anm" data-cat="${cat.id}" placeholder="Nuevo producto…">
+        <input type="number" class="num aq asts" data-cat="${cat.id}" placeholder="Stock" value="0" min="0">
+        <input type="number" class="num aq abuy" data-cat="${cat.id}" placeholder="Comprar" value="0" min="0">
+        <button class="btn btn-sm btn-g addprod" data-cat="${cat.id}">+ Agregar</button>
+        <button class="btn btn-sm btn-w delcat" data-cat="${cat.id}" style="margin-left:auto">Elim. cat.</button>
+      </div>`}
+    </div>
+  </div>`;
+}
+
+function attachCatEvents(){
+  const mes=activeMes();
+  function fc(id){ return mes.cats.find(c=>c.id===id); }
+  function fp(cid,pid){ return fc(cid).products.find(p=>p.id===pid); }
+
+  document.querySelectorAll(".prodinp").forEach(i=>i.addEventListener("change",()=>{
+    const tr=i.closest("tr"); const p=fp(tr.dataset.cat,tr.dataset.prod);
+    p.name=i.value.trim()||p.name; scheduleSave();
+  }));
+  document.querySelectorAll(".stockinp").forEach(i=>i.addEventListener("input",()=>{
+    const tr=i.closest("tr"); const p=fp(tr.dataset.cat,tr.dataset.prod);
+    p.stock=Math.max(0,Number(i.value)||0); scheduleSave();
+  }));
+  document.querySelectorAll(".buyinp").forEach(i=>i.addEventListener("input",()=>{
+    const tr=i.closest("tr"); const p=fp(tr.dataset.cat,tr.dataset.prod);
+    p.qty=Math.max(0,Number(i.value)||0);
+    const sub=(p.qty||0)*(p.price||0);
+    tr.querySelector(".sub-cell").textContent=sub>0?fmt(sub):"";
+    updateCatMeta(tr.dataset.cat); renderUnits(); renderTotalPill(); scheduleSave();
+  }));
+  document.querySelectorAll(".priceinp").forEach(i=>i.addEventListener("input",()=>{
+    const tr=i.closest("tr"); const p=fp(tr.dataset.cat,tr.dataset.prod);
+    p.price=Math.max(0,Number(i.value)||0);
+    const sub=(p.qty||0)*p.price;
+    tr.querySelector(".sub-cell").textContent=sub>0?fmt(sub):"";
+    updateCatMeta(tr.dataset.cat); renderTotalPill(); scheduleSave();
+  }));
+  document.querySelectorAll(".rowchk").forEach(c=>c.addEventListener("change",()=>{
+    const tr=c.closest("tr"); const p=fp(tr.dataset.cat,tr.dataset.prod);
+    p.checked=c.checked; tr.classList.toggle("done",p.checked); scheduleSave();
+  }));
+  document.querySelectorAll(".delprod").forEach(b=>b.addEventListener("click",()=>{
+    const tr=b.closest("tr"); const cat=fc(tr.dataset.cat);
+    cat.products=cat.products.filter(p=>p.id!==tr.dataset.prod);
+    renderCats(); renderUnits(); scheduleSave();
+  }));
+  document.querySelectorAll(".addprod").forEach(b=>b.addEventListener("click",()=>{
+    const cid=b.dataset.cat;
+    const nm=document.querySelector(`.anm[data-cat="${cid}"]`).value.trim();
+    if(!nm){ document.querySelector(`.anm[data-cat="${cid}"]`).focus(); return; }
+    const st=Number(document.querySelector(`.asts[data-cat="${cid}"]`).value)||0;
+    const by=Number(document.querySelector(`.abuy[data-cat="${cid}"]`).value)||0;
+    const ex=state.catalog[ckey(nm)];
+    fc(cid).products.push({id:nid(),name:nm,stock:st,bought:0,qty:by,price:0,lastPrice:ex?.lastPrice||null,checked:false,ref:null});
+    renderCats(); renderUnits(); scheduleSave(); toast("Producto agregado");
+  }));
+  document.querySelectorAll(".anm").forEach(i=>i.addEventListener("keydown",e=>{
+    if(e.key==="Enter") document.querySelector(`.addprod[data-cat="${i.dataset.cat}"]`).click();
+  }));
+  document.querySelectorAll(".delcat").forEach(b=>b.addEventListener("click",()=>{
+    const cat=fc(b.dataset.cat);
+    if(!confirm(`¿Eliminar categoría "${cat.name}"?`)) return;
+    mes.cats=mes.cats.filter(c=>c.id!==b.dataset.cat);
+    renderCats(); renderUnits(); scheduleSave();
+  }));
+}
+
+function updateCatMeta(catId){
+  const cat=activeMes().cats.find(c=>c.id===catId);
+  const el=document.querySelector(`.cat[data-cat="${catId}"] .cat-meta`);
+  if(el){ const tot=cat.products.reduce((s,p)=>s+Number(p.qty||0),0); el.textContent=`${cat.products.length} prod · ${tot} a comprar`; }
+}
+
+function renderUnits(){
+  const mes=activeMes(); if(!mes) return;
+  let total=0,cats=0;
+  mes.cats.forEach(c=>c.products.forEach(p=>{ total+=Number(p.qty||0); if(p.qty>0) cats++; }));
+  document.getElementById("totUnits").textContent=total;
+  document.getElementById("totMeta").textContent=`${cats} productos`;
+}
+
+function renderTotalPill(){
+  const mes=activeMes(); if(!mes) return;
+  let totalMoney=0, totalUnits=0;
+  mes.cats.forEach(c=>c.products.forEach(p=>{
+    totalMoney+=(p.qty||0)*(p.price||0);
+    totalUnits+=Number(p.qty||0);
+  }));
+  let pill=document.getElementById("totalPill");
+  if(!pill){
+    pill=document.createElement("div");
+    pill.id="totalPill"; pill.className="total-pill";
+    document.body.appendChild(pill);
+  }
+  pill.innerHTML=`<div><span class="lbl">Total boleta</span><span class="val">${fmt(totalMoney)}</span></div><div class="units">${totalUnits} unidades</div>`;
+}
+
+/* ──── MES BUTTONS ──── */
+document.getElementById("btnAddCat").addEventListener("click",()=>{
+  const inp=document.getElementById("newCatNm"); const nm=inp.value.trim(); if(!nm){inp.focus();return;}
+  activeMes().cats.push({id:nid(),name:nm,products:[]}); inp.value="";
+  renderCats(); renderUnits(); scheduleSave(); toast("Categoría agregada");
+});
+document.getElementById("newCatNm").addEventListener("keydown",e=>{ if(e.key==="Enter") document.getElementById("btnAddCat").click(); });
+
+document.getElementById("btnCerrarMes").addEventListener("click",()=>{
+  const mes=activeMes(); mes.closed=!mes.closed;
+  if(mes.closed){
+    mes.closedAt=new Date().toISOString();
+    // actualizar catálogo con lo comprado
+    mes.cats.forEach(c=>c.products.forEach(p=>{
+      upsertCat(p.name,c.name,p.qty||0,(p.stock||0)+(p.qty||0));
+    }));
+    toast("Mes cerrado y guardado en historial");
+  } else { toast("Mes reabierto"); }
+  renderAll(); scheduleSave();
+});
+
+document.getElementById("btnNuevoMes").addEventListener("click",()=>{
+  const ks=Object.keys(state.months).sort();
+  const last=ks[ks.length-1]; const [y,m]=last.split("-").map(Number);
+  const nd=new Date(y,m,1);
+  let candidate=nd.getFullYear()+"-"+String(nd.getMonth()+1).padStart(2,"0");
+  const lbl=prompt("Mes a crear (AAAA-MM):",candidate); if(!lbl) return;
+  if(!/^\d{4}-\d{2}$/.test(lbl)){alert("Formato inválido. Usa AAAA-MM");return;}
+  if(state.months[lbl]){alert("Ese mes ya existe.");state.active=lbl;renderAll();return;}
+  const lastMes=state.months[last];
+  const newCats=lastMes.cats.map(c=>({
+    id:nid(), name:c.name,
+    products:c.products.map(p=>({
+      id:nid(), name:p.name,
+      stock:0,        // existencia: usuario la ingresa en el mes nuevo
+      bought:0,       // lo comprado en el mes anterior (para referencia interna)
+      qty:0,          // a comprar este mes nuevo
+      price:0,
+      lastPrice:p.lastPrice||null,
+      checked:false,
+      ref:(p.stock||0)+(p.bought||0)  // referencia: existencia+comprado del mes anterior
+    }))
+  }));
+  state.months[lbl]={cats:newCats,closed:false,closedAt:null};
+  state.active=lbl; renderAll(); scheduleSave(); toast("Mes creado con referencia del anterior");
+});
+
+/* ══════════════════════════════════════════════
+   CATÁLOGO GENERAL
+══════════════════════════════════════════════ */
+function upsertCat(name,cat,qty,totalUnits){
+  const k=ckey(name);
+  if(!state.catalog[k]) state.catalog[k]={name,cat,times:0,lastTotal:null};
+  state.catalog[k].name=name; state.catalog[k].cat=cat;
+  if(qty>0){ state.catalog[k].times++; state.catalog[k].lastTotal=totalUnits; }
+}
+
+function renderCatalogo(){
+  const q=(document.getElementById("catSearch").value||"").trim().toLowerCase();
+  let entries=Object.values(state.catalog);
+  // También incluir productos del mes activo que no estén aún en catálogo
+  activeMes().cats.forEach(c=>c.products.forEach(p=>{
+    const k=ckey(p.name);
+    if(!state.catalog[k]) entries.push({name:p.name,cat:c.name,times:0,lastTotal:null});
+  }));
+  // dedup
+  const seen=new Set(); entries=entries.filter(e=>{ if(seen.has(ckey(e.name))) return false; seen.add(ckey(e.name)); return true; });
+  if(q) entries=entries.filter(e=>e.name.toLowerCase().includes(q));
+  entries.sort((a,b)=>a.name.localeCompare(b.name));
+  const tb=document.getElementById("catBody");
+  if(!entries.length){ tb.innerHTML=`<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--soft)">${q?"Sin resultados.":"Catálogo vacío."}</td></tr>`; return; }
+  tb.innerHTML=entries.map(e=>`<tr>
+    <td>${esc(e.name)}</td>
+    <td><span style="font-size:.68rem;color:var(--green);background:var(--green-soft);padding:2px 7px;border-radius:6px">${esc(e.cat)}</span></td>
+    <td class="r" style="font-family:var(--mono)">${e.times}</td>
+    <td class="r" style="font-family:var(--mono)">${e.lastTotal!==null?e.lastTotal+"u":"—"}</td>
+  </tr>`).join("");
+}
+document.getElementById("catSearch").addEventListener("input",renderCatalogo);
+
+/* ══════════════════════════════════════════════
+   HISTORIAL
+══════════════════════════════════════════════ */
+function renderHistorial(){
+  const ks=Object.keys(state.months).sort().reverse();
+  const list=document.getElementById("histList");
+  if(!ks.length){ list.innerHTML='<div style="text-align:center;padding:24px;color:var(--soft)">Sin meses guardados.</div>'; return; }
+  list.innerHTML=ks.map(k=>{
+    const m=state.months[k];
+    let totalBuy=0,totalStock=0;
+    m.cats.forEach(c=>c.products.forEach(p=>{ totalBuy+=Number(p.qty||0); totalStock+=Number(p.stock||0); }));
+    return `<div class="htrow">
+      <div><div class="mn">${mlabel(k)} ${m.closed?"🔒":""}</div>
+      <div class="mm">Stock: ${totalStock}u · Comprado: ${totalBuy}u</div></div>
+      <div class="mt">${totalBuy+totalStock}u total</div>
+    </div>`;
+  }).join("");
+}
+
+/* ══════════════════════════════════════════════
+   PROMEDIOS
+══════════════════════════════════════════════ */
+function renderPromedios(){
+  const ks=Object.keys(state.months);
+  const card=document.getElementById("promedioGlobal");
+  if(!ks.length){ card.innerHTML='<div style="padding:20px;color:var(--soft)">Sin datos aún.</div>'; return; }
+
+  const byMonth=ks.map(k=>{
+    let b=0; state.months[k].cats.forEach(c=>c.products.forEach(p=>b+=Number(p.qty||0)));
+    return b;
+  });
+  const avg=byMonth.reduce((a,b)=>a+b,0)/byMonth.length;
+  const max=Math.max(...byMonth); const min=Math.min(...byMonth);
+  const maxK=ks[byMonth.indexOf(max)]; const minK=ks[byMonth.indexOf(min)];
+
+  card.innerHTML=`<div class="card-title">Resumen general (${ks.length} ${ks.length===1?"mes":"meses"})</div>
+  <div class="grid4">
+    <div class="stat"><div class="v">${Math.round(avg)}</div><div class="l">Unidades compradas promedio</div></div>
+    <div class="stat"><div class="v">${max}</div><div class="l">Mes más alto: ${mlabel(maxK)}</div></div>
+    <div class="stat"><div class="v">${min}</div><div class="l">Mes más bajo: ${mlabel(minK)}</div></div>
+  </div>`;
+
+  const pm={};
+  ks.forEach(k=>{
+    state.months[k].cats.forEach(c=>c.products.forEach(p=>{
+      if(!p.qty||p.qty<=0) return;
+      const ck=ckey(p.name);
+      if(!pm[ck]) pm[ck]={name:p.name,cat:c.name,sum:0,cnt:0};
+      pm[ck].sum+=Number(p.qty); pm[ck].cnt++;
+    }));
+  });
+  const rows=Object.values(pm).sort((a,b)=>b.cnt-a.cnt||a.name.localeCompare(b.name));
+  const tb=document.querySelector("#promedioTabla tbody");
+  tb.innerHTML=rows.length?rows.map(r=>`<tr>
+    <td>${esc(r.name)}</td><td style="font-size:.72rem;color:var(--soft)">${esc(r.cat)}</td>
+    <td class="r" style="font-family:var(--mono)">${r.cnt}</td>
+    <td class="r" style="font-family:var(--mono)">${(r.sum/r.cnt).toFixed(1)}</td>
+  </tr>`).join("")
+  :`<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--soft)">Aún no hay compras registradas.</td></tr>`;
+}
+
+/* ──── UTILS ──── */
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ──── SERVICE WORKER (PWA) ──── */
+if("serviceWorker" in navigator){
+  const sw=`
+self.addEventListener("install",e=>{ self.skipWaiting(); });
+self.addEventListener("activate",e=>{ clients.claim(); });
+self.addEventListener("fetch",e=>{
+  if(e.request.mode==="navigate"){ e.respondWith(fetch(e.request).catch(()=>caches.match("/")||new Response("Sin conexión",{status:503}))); }
+});`;
+  const blob=new Blob([sw],{type:"application/javascript"});
+  const url=URL.createObjectURL(blob);
+  navigator.serviceWorker.register(url).catch(()=>{});
+}
+
+init();
+</script>
+</body>
+</html>
